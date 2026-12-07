@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pré-visualização — Limite de Volume</title>
+<style>
+  :root { --teal:#009688; --bar:#212121; --ok:#2E7D32; --bad:#C62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background:#eceff1; color:#222;
+         display:flex; gap:32px; justify-content:center; align-items:flex-start; padding:28px 16px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .note { font-size:13px; color:#555; line-height:1.45; }
+
+  /* ---------- celular ---------- */
+  .phone-wrap { position:relative; }
+  .phone { width:360px; height:740px; background:#000; border-radius:38px; padding:12px; box-shadow:0 12px 40px rgba(0,0,0,.35); position:relative; }
+  .side-btn { position:absolute; right:-6px; width:6px; background:#333; border-radius:0 4px 4px 0; cursor:pointer; }
+  .side-btn:hover { background:#555; }
+  #hwUp { top:150px; height:60px; } #hwDown { top:220px; height:60px; }
+  .screen { width:100%; height:100%; background:#fafafa; border-radius:28px; overflow:hidden; display:flex; flex-direction:column; position:relative; }
+  .status { background:#000; color:#fff; font-size:12px; height:26px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; flex:none; }
+  .status .icons { display:flex; gap:6px; align-items:center; }
+  .actionbar { background:var(--bar); color:#fff; height:52px; display:flex; align-items:center; padding:0 16px; font-size:19px; flex:none; box-shadow:0 2px 4px rgba(0,0,0,.25); }
+  .content { flex:1; overflow-y:auto; padding:20px; }
+  .content::-webkit-scrollbar { width:4px; } .content::-webkit-scrollbar-thumb { background:#bbb; }
+
+  .t-title { font-size:24px; font-weight:bold; margin:0 0 8px; }
+  .t-section { font-size:19px; font-weight:bold; margin:0 0 4px; }
+  .t-text { font-size:15px; color:#444; margin:2px 0; line-height:1.35; }
+  .t-small { font-size:12.5px; color:#444; margin:2px 0; line-height:1.35; white-space:pre-line; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .sp8{height:8px}.sp12{height:12px}.sp16{height:16px}.sp24{height:24px}
+
+  .edit { width:100%; border:none; border-bottom:2px solid #999; background:transparent; font-size:17px; padding:10px 2px 6px; margin:4px 0 6px; outline:none; letter-spacing:3px; }
+  .edit:focus { border-bottom-color:var(--teal); }
+  .edit::placeholder { letter-spacing:0; color:#999; }
+  .btn { display:block; width:100%; margin:6px 0; padding:11px 10px; font-size:14.5px; background:#d6d7d7; border:none; border-radius:2px;
+         box-shadow:0 2px 3px rgba(0,0,0,.25); cursor:pointer; color:#111; text-align:center; }
+  .btn:active { background:#bfc0c0; box-shadow:0 4px 8px rgba(0,0,0,.3); }
+
+  .switch-row { display:flex; justify-content:space-between; align-items:center; font-size:18px; padding:6px 0; cursor:pointer; user-select:none; }
+  .sw { width:36px; height:14px; border-radius:7px; background:#b2b2b2; position:relative; transition:.15s; }
+  .sw::after { content:""; position:absolute; top:-3px; left:-2px; width:20px; height:20px; border-radius:50%; background:#f1f1f1; box-shadow:0 1px 3px rgba(0,0,0,.4); transition:.15s; }
+  .sw.on { background:#80cbc4; } .sw.on::after { left:18px; background:var(--teal); }
+
+  .slider-label { font-size:16.5px; font-weight:bold; margin-top:4px; }
+  input[type=range] { width:100%; accent-color:var(--teal); height:40px; }
+
+  .toast { position:absolute; bottom:70px; left:50%; transform:translateX(-50%); background:rgba(50,50,50,.92); color:#fff;
+           padding:10px 16px; border-radius:20px; font-size:13.5px; opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap; }
+  .toast.show { opacity:1; }
+
+  /* painel de volume estilo sistema */
+  .volpanel { position:absolute; right:14px; top:120px; width:52px; height:240px; background:rgba(255,255,255,.97); border-radius:26px;
+              box-shadow:0 4px 18px rgba(0,0,0,.3); padding:14px 0; display:flex; flex-direction:column; align-items:center; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .volpanel.show { opacity:1; }
+  .vtrack { flex:1; width:24px; background:#e0e0e0; border-radius:12px; position:relative; overflow:hidden; margin-bottom:8px; }
+  .vfill { position:absolute; bottom:0; left:0; right:0; background:#1a73e8; transition:height .12s; }
+  .vlimit { position:absolute; left:-4px; right:-4px; height:2px; background:var(--bad); }
+  .vicon { font-size:18px; }
+
+  /* aba de notificação */
+  .notif { margin:8px 10px 0; background:#fff; border-radius:14px; padding:10px 12px; box-shadow:0 1px 4px rgba(0,0,0,.2); font-size:13px; display:none; }
+  .notif b { font-size:13.5px; }
+
+  /* ---------- painel lateral ---------- */
+  .panel { width:360px; background:#fff; border-radius:14px; padding:20px; box-shadow:0 4px 16px rgba(0,0,0,.08); }
+  .panel h2 { font-size:15px; margin:18px 0 8px; color:#333; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .pbtn { flex:1; padding:10px; border:1px solid #cfd8dc; background:#f5f7f8; border-radius:8px; cursor:pointer; font-size:14px; }
+  .pbtn:hover { background:#e8eef0; }
+  .pbtn.active { background:#00796b; color:#fff; border-color:#00796b; }
+  .meter { font-family: Consolas, monospace; font-size:13px; background:#263238; color:#cfd8dc; border-radius:8px; padding:10px 12px; line-height:1.6; }
+  .meter .hi { color:#ffcc80; } .meter .g { color:#a5d6a7; } .meter .r { color:#ef9a9a; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tabs .pbtn { flex:none; font-size:12.5px; padding:6px 10px; }
+</style>
+</head>
+<body>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="side-btn" id="hwUp" title="Volume +"></div>
+    <div class="side-btn" id="hwDown" title="Volume −"></div>
+    <div class="screen" id="screen">
+      <div class="status"><span id="clock">09:41</span><span class="icons"><span id="stIcon">🔈</span><span id="hpIcon"></span><span>▮▮▮</span><span>🔋</span></span></div>
+      <div class="actionbar">Limite de Volume</div>
+      <div class="content" id="root"></div>
+      <div class="volpanel" id="volpanel">
+        <div class="vtrack"><div class="vfill" id="vfill"></div><div class="vlimit" id="vlimit"></div></div>
+        <div class="vicon" id="vicon">🔊</div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h1>Pré-visualização do app</h1>
+  <p class="note">As telas e textos são os mesmos do código Kotlin. O visual segue o tema padrão do Android (Material Light); num Samsung, a One UI pode mudar um pouco as cores e os botões.</p>
+
+  <h2>1. Ir direto para uma tela</h2>
+  <div class="tabs">
+    <button class="pbtn" data-go="setpin">Criar PIN</button>
+    <button class="pbtn" data-go="locked">Bloqueada</button>
+    <button class="pbtn" data-go="config">Configurações</button>
+    <button class="pbtn" data-go="reset">Recomeçar</button>
+  </div>
+
+  <h2>2. Simular o celular do seu filho</h2>
+  <div class="row">
+    <button class="pbtn" id="vDown">🔉 Volume −</button>
+    <button class="pbtn" id="vUp">🔊 Volume +</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="pbtn" id="vMax">⏫ Tentar volume máximo</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="pbtn" id="outSpk">📱 Alto-falante</button>
+    <button class="pbtn" id="outHp">🎧 Fone / Bluetooth</button>
+  </div>
+  <p class="note" style="margin-top:6px">Os botões laterais do celular também funcionam.</p>
+
+  <h2>3. O que o serviço está fazendo</h2>
+  <div class="meter" id="meter"></div>
+  <p class="note">Simulado com 15 níveis de volume de mídia, o padrão em muitos Samsung. No app real o número vem do próprio aparelho, e a correção acontece em milissegundos.</p>
+</div>
+
+<script>
+const MAX = 15;
+const S = {
+  screen: 'setpin', pin: null, enabled: true, head: 50, spk: 70, admin: false, battery: false,
+  headphone: false, vol: 8, fails: 0, lockedUntil: 0, log: [], lastEvent: '—'
+};
+const $ = id => document.getElementById(id);
+const root = $('root');
+const limitIndex = (max, pct) => Math.max(0, Math.min(max, Math.floor(max * pct / 100)));
+const now = () => { const d = new Date(); return d.toLocaleDateString('pt-BR') + ' ' + d.toTimeString().slice(0,5); };
+const log = m => { S.log.unshift(now() + '  ' + m); S.log = S.log.slice(0, 80); };
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('show'),1800); }
+
+/* ---------- serviço (mesma lógica de VolumeGuardService.enforce) ---------- */
+function currentLimit(){ return limitIndex(MAX, S.headphone ? S.head : S.spk); }
+function enforce(src){
+  if (!S.enabled) { S.lastEvent = src + ' → limitador desligado, nada feito'; return false; }
+  const lim = currentLimit();
+  if (S.vol > lim) { const old = S.vol; S.vol = lim; S.lastEvent = `${src}: tentou ${old} → corrigido para ${lim}`; return true; }
+  S.lastEvent = src + ': dentro do limite';
+  return false;
+}
+function setVolume(v, src){
+  S.vol = Math.max(0, Math.min(MAX, v));
+  const corrected = enforce(src);
+  showVolPanel(corrected);
+  updateMeter();
+}
+let vpTimer;
+function showVolPanel(corrected){
+  const p = $('volpanel'); p.classList.add('show');
+  $('vfill').style.height = (S.vol / MAX * 100) + '%';
+  $('vlimit').style.bottom = (currentLimit() / MAX * 100) + '%';
+  $('vlimit').style.display = S.enabled ? 'block' : 'none';
+  $('vicon').textContent = S.headphone ? '🎧' : (S.vol === 0 ? '🔇' : '🔊');
+  if (corrected) toastSoft();
+  clearTimeout(vpTimer); vpTimer = setTimeout(()=>p.classList.remove('show'), 2200);
+}
+function toastSoft(){ /* o app real não mostra aviso; só o painel volta. */ }
+function updateMeter(){
+  const lim = currentLimit();
+  $('meter').innerHTML =
+    `Saída ativa: <span class="hi">${S.headphone ? 'Fone / Bluetooth' : 'Alto-falante'}</span><br>` +
+    `Limitador: ${S.enabled ? '<span class="g">LIGADO</span>' : '<span class="r">DESLIGADO</span>'}<br>` +
+    `Limite: <span class="hi">${S.headphone ? S.head : S.spk}%</span> → nível <span class="hi">${lim}</span> de ${MAX}<br>` +
+    `Volume atual: <span class="hi">${S.vol}</span> de ${MAX}<br>` +
+    `Último evento: ${S.lastEvent}`;
+  $('hpIcon').textContent = S.headphone ? '🎧' : '';
+  $('outSpk').classList.toggle('active', !S.headphone);
+  $('outHp').classList.toggle('active', S.headphone);
+}
+
+/* ---------- componentes (iguais aos helpers da MainActivity) ---------- */
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; root.appendChild(e); return e; };
+const title = s => el('div','t-title',s);
+const section = s => el('div','t-section',s);
+const text = (s, cls='') => el('div','t-text '+cls,s);
+const small = s => el('div','t-small',s);
+const space = h => el('div','sp'+h);
+const button = (s, fn) => { const b = el('button','btn',s); b.onclick = fn; return b; };
+const pinField = hint => { const e = el('input','edit'); e.type='password'; e.inputMode='numeric'; e.maxLength=8; e.placeholder=hint;
+  e.oninput = () => e.value = e.value.replace(/\D/g,''); return e; };
+function statusLine(){
+  if (S.enabled) text(`Status: ATIVO (fone ${S.head}% · alto-falante ${S.spk}%)`, 'ok');
+  else text('Status: DESLIGADO', 'bad');
+}
+
+/* ---------- telas ---------- */
+function render(){
+  root.innerHTML = ''; root.scrollTop = 0;
+  if (!S.pin) return renderSetPin(true);
+  if (S.screen === 'locked') return renderLocked();
+  if (S.screen === 'changepin') return renderSetPin(false);
+  renderConfig();
+}
+function renderSetPin(first){
+  title(first ? 'Criar PIN do responsável' : 'Trocar PIN');
+  text('O PIN protege as configurações. Use de 4 a 8 dígitos e não deixe que ele veja.');
+  const p1 = pinField('Novo PIN'), p2 = pinField('Confirme o PIN');
+  button('Salvar PIN', () => {
+    const a = p1.value, b = p2.value;
+    if (a.length < 4 || a.length > 8) return toast('O PIN deve ter de 4 a 8 dígitos');
+    if (a !== b) return toast('Os PINs não conferem');
+    S.pin = a; log(first ? 'PIN criado' : 'PIN alterado'); S.screen = 'config'; render();
+  });
+  if (!first) button('Cancelar', () => { S.screen = 'config'; render(); });
+  if (first) { space(16); small('(Na pré-visualização, qualquer PIN de 4 a 8 dígitos serve.)'); }
+}
+function renderLocked(){
+  title('Limite de Volume'); statusLine(); space(12);
+  text('Digite o PIN do responsável para alterar as configurações.');
+  const pin = pinField('PIN');
+  button('Desbloquear', () => {
+    const t = Date.now();
+    if (t < S.lockedUntil) return toast(`Muitas tentativas. Aguarde ${Math.ceil((S.lockedUntil - t)/1000)} s`);
+    if (pin.value === S.pin) { S.fails = 0; S.screen = 'config'; render(); }
+    else {
+      S.fails++; pin.value = '';
+      if (S.fails >= 5) { S.lockedUntil = t + 60000; S.fails = 0; log('5 tentativas de PIN erradas'); toast('PIN incorreto. Bloqueado por 60 s'); }
+      else toast('PIN incorreto');
+    }
+  });
+  space(16); small(`(Pré-visualização: o PIN é ${'•'.repeat(S.pin.length)} — o que você criou.)`);
+}
+function limitSlider(label, key){
+  const lbl = el('div','slider-label');
+  const upd = p => lbl.textContent = `${label}: ${p}%  (nível ${limitIndex(MAX,p)} de ${MAX})` + (p === 0 ? ' — mudo' : '');
+  upd(S[key]);
+  const r = el('input'); r.type='range'; r.min=0; r.max=100; r.value=S[key];
+  r.oninput = () => { S[key] = +r.value; upd(S[key]); enforce('Limite alterado'); updateMeter(); };
+  r.onchange = () => log(`Limite "${label}" ajustado para ${r.value}%`);
+}
+function renderConfig(){
+  title('Configurações'); statusLine(); space(8);
+  const row = el('div','switch-row'); row.innerHTML = `<span>Limitador ligado</span><span class="sw ${S.enabled?'on':''}"></span>`;
+  row.onclick = () => { S.enabled = !S.enabled; log(S.enabled ? 'Limitador LIGADO' : 'Limitador DESLIGADO'); enforce('Limitador ' + (S.enabled?'ligado':'desligado')); updateMeter(); updateNotif(); render(); };
+  space(16);
+  limitSlider('Fone de ouvido / Bluetooth', 'head');
+  small('Recomendação da OMS para fones: no máximo 60% do volume e com pausas.');
+  space(16);
+  limitSlider('Alto-falante do celular', 'spk');
+  small('Caixas de som Bluetooth contam como "Bluetooth".');
+  space(24); section('Proteção');
+  if (S.admin) text('✔ Proteção contra desinstalação ativa', 'ok');
+  else { text('✖ Proteção contra desinstalação desligada', 'bad');
+         button('Ativar proteção contra desinstalação', () => { S.admin = true; log('Proteção contra desinstalação ATIVADA'); toast('(Android pede confirmação: "Ativar")'); render(); }); }
+  if (S.battery) text('✔ Execução em segundo plano liberada', 'ok');
+  else { text('✖ A otimização de bateria pode parar o limitador', 'bad');
+         button('Liberar execução em segundo plano', () => { S.battery = true; toast('(Android pergunta: "Permitir")'); render(); }); }
+  button('Abrir configurações do app (bateria: Não restrito)', () => toast('(Abre Configurações > Apps > Limite de Volume)'));
+  space(24); section('Conta');
+  button('Trocar PIN', () => { S.screen = 'changepin'; render(); });
+  button('Bloquear agora', () => { S.screen = 'locked'; render(); });
+  space(24); section('Histórico');
+  small(S.log.length ? S.log.join('\n') : '(sem eventos)');
+}
+function updateNotif(){ $('stIcon').textContent = S.enabled ? '🔈' : ''; }
+
+/* ---------- controles ---------- */
+$('vUp').onclick = $('hwUp').onclick = () => setVolume(S.vol + 1, 'Volume +');
+$('vDown').onclick = $('hwDown').onclick = () => setVolume(S.vol - 1, 'Volume −');
+$('vMax').onclick = () => setVolume(MAX, 'Volume no máximo');
+$('outSpk').onclick = () => { S.headphone = false; enforce('Fone desconectado'); showVolPanel(false); updateMeter(); };
+$('outHp').onclick = () => { S.headphone = true; enforce('Fone conectado'); showVolPanel(false); updateMeter(); };
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+  const g = b.dataset.go;
+  if (g === 'reset') { Object.assign(S, {screen:'setpin', pin:null, enabled:true, head:50, spk:70, admin:false, battery:false, headphone:false, vol:8, log:[], lastEvent:'—'}); }
+  else { if (!S.pin) { S.pin = '1234'; log('PIN criado'); } S.screen = g === 'setpin' ? 'changepin' : g; if (g === 'setpin' && S.pin === '1234' && S.log.length === 1) { S.pin = null; S.log = []; } }
+  render(); updateMeter(); updateNotif();
+});
+setInterval(() => { const d = new Date(); $('clock').textContent = d.toTimeString().slice(0,5); }, 10000);
+$('clock').textContent = new Date().toTimeString().slice(0,5);
+render(); updateMeter();
+</script>
+</body>
+</html>
