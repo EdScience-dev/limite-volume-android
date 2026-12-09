@@ -12,6 +12,10 @@ Feito para proteger a audição de um adolescente sem precisar ficar vigiando o 
 
 > Pré-visualização interativa das telas: [`docs/preview.html`](docs/preview.html). Baixe o arquivo e abra no navegador.
 
+## Tela
+
+![Tela do app — criação do PIN e pré-visualização](screenshots/01-app.png)
+
 ## Recursos
 
 - Limites separados para **fone / Bluetooth** e **alto-falante**, ajustáveis de **0 a 100%** (0% = mudo).
